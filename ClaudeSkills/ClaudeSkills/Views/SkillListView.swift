@@ -1,7 +1,4 @@
 import SwiftUI
-import os.log
-
-private let logger = Logger(subsystem: "com.claudeskills.app", category: "SkillList")
 
 // MARK: - Window Accessor
 
@@ -77,11 +74,13 @@ struct SkillListView: View {
                 DispatchQueue.main.async { toggleQuickLook() }
                 return nil
             case 53: // Escape
-                if quickLookController.isVisible {
-                    DispatchQueue.main.async { quickLookController.close() }
-                    return nil
+                DispatchQueue.main.async {
+                    if quickLookController.isVisible {
+                        quickLookController.close()
+                    }
+                    hostWindow?.orderOut(nil)
                 }
-                return event
+                return nil
             default:
                 return event
             }

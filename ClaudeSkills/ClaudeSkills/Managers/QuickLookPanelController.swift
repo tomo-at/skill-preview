@@ -1,14 +1,12 @@
 import AppKit
 import SwiftUI
-import os.log
-
-private let logger = Logger(subsystem: "com.claudeskills.app", category: "QuickLookPanel")
 
 @MainActor
 final class QuickLookPanelController: ObservableObject {
     @Published var currentSkillId: UUID?
     private var panel: NSPanel?
     private var keyMonitor: Any?
+    private var globalMouseMonitor: Any?
 
     // MARK: - Public
 
@@ -29,6 +27,7 @@ final class QuickLookPanelController: ObservableObject {
         panel?.orderOut(nil)
         currentSkillId = nil
         removeKeyMonitor()
+        removeGlobalMouseMonitor()
     }
 
     var isVisible: Bool {
@@ -56,6 +55,26 @@ final class QuickLookPanelController: ObservableObject {
             NSEvent.removeMonitor(monitor)
         }
         keyMonitor = nil
+    }
+
+    // MARK: - Global Mouse Monitor (close panel when user clicks outside the app)
+
+    private func installGlobalMouseMonitorIfNeeded() {
+        guard globalMouseMonitor == nil else { return }
+        // Global monitors only fire for events in OTHER applications — clicks
+        // inside our menu bar window or the QuickLook panel itself do NOT
+        // trigger this, so text selection/copy inside the panel still works.
+        globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
+            guard let self else { return }
+            Task { @MainActor in self.close() }
+        }
+    }
+
+    private func removeGlobalMouseMonitor() {
+        if let monitor = globalMouseMonitor {
+            NSEvent.removeMonitor(monitor)
+        }
+        globalMouseMonitor = nil
     }
 
     // MARK: - Private
@@ -99,6 +118,7 @@ final class QuickLookPanelController: ObservableObject {
 
         currentSkillId = skill.id
         installKeyMonitorIfNeeded()
+        installGlobalMouseMonitorIfNeeded()
     }
 
     private func panelRect(panelWidth: CGFloat, anchorWindow: NSWindow?) -> NSRect {
