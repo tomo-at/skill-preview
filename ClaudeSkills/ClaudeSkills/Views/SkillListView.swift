@@ -96,43 +96,42 @@ struct SkillListView: View {
 
     // MARK: - Skill List
 
-private var skillList: some View {
-        Group {
-            if skillsManager.skills.isEmpty {
-                emptyState
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView(.vertical, showsIndicators: true) {
-                        LazyVStack(spacing: 2) {
-                            ForEach(Array(skillsManager.skills.enumerated()), id: \.element.id) { index, skill in
-                                SkillRowView(
-                                    skill: skill,
-                                    isSelected: selectedIndex == index
-                                )
-                                .id(index)
-                                .onTapGesture {
-                                    selectedIndex = index
-                                    if quickLookController.isVisible {
-                                        quickLookController.update(
-                                            skill: skill,
-                                            translationManager: translationManager,
-                                            anchorWindow: hostWindow
-                                        )
-                                    }
+@ViewBuilder
+    private var skillList: some View {
+        if skillsManager.skills.isEmpty {
+            emptyState
+        } else {
+            ScrollViewReader { proxy in
+                ScrollView(.vertical, showsIndicators: true) {
+                    LazyVStack(spacing: 2) {
+                        ForEach(Array(skillsManager.skills.enumerated()), id: \.element.id) { index, skill in
+                            SkillRowView(
+                                skill: skill,
+                                isSelected: selectedIndex == index
+                            )
+                            .id(index)
+                            .onTapGesture {
+                                selectedIndex = index
+                                if quickLookController.isVisible {
+                                    quickLookController.update(
+                                        skill: skill,
+                                        translationManager: translationManager,
+                                        anchorWindow: hostWindow
+                                    )
                                 }
                             }
                         }
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 4)
                     }
-                    .onChange(of: selectedIndex) { _, newValue in
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            proxy.scrollTo(newValue, anchor: .center)
-                        }
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 4)
+                }
+                .onChange(of: selectedIndex) { _, newValue in
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        proxy.scrollTo(newValue, anchor: .center)
                     }
                 }
-                .frame(maxHeight: 540)
             }
+            .frame(minHeight: 200, maxHeight: 540)
         }
     }
 
